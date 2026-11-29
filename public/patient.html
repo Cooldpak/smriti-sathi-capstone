@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Smriti Sathi · Patient activities</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <div><p class="eyebrow">SMRITI SATHI</p><h1>Patient activities</h1><p>Gentle games for memory and attention</p></div>
+      <a href="/">Caregiver dashboard</a>
+    </header>
+    <section class="card" id="patient-auth">
+      <h2>Patient sign in</h2>
+      <p>Use the patient account linked with your caregiver code.</p>
+      <form id="patient-login-form">
+        <label>Email<input name="email" type="email" autocomplete="email" required></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+        <button>Sign in</button>
+      </form>
+      <details>
+        <summary>First time? Link your account with a caregiver code</summary>
+        <form id="patient-claim-form">
+          <label>Your name<input name="name" autocomplete="name" required></label>
+          <label>One-time caregiver code<input name="code" autocomplete="one-time-code" required></label>
+          <label>Email<input name="email" type="email" autocomplete="email" required></label>
+          <label>Create password (at least 10 characters)<input name="password" type="password" minlength="10" autocomplete="new-password" required></label>
+          <button>Link account</button>
+        </form>
+      </details>
+      <p id="patient-auth-error" role="alert"></p>
+    </section>
+    <section class="card" id="patient-home" hidden>
+      <div class="toolbar"><h2 id="patient-welcome"></h2><button id="patient-logout" class="secondary">Sign out</button></div>
+      <p class="notice">These games support engagement. They do not diagnose dementia or replace medical care.</p>
+      <div id="game-list" class="game-list"></div>
+    </section>
+    <section class="card" id="game-screen" hidden>
+      <button id="game-back" class="secondary">← Activities</button>
+      <h2 id="game-title"></h2>
+      <p id="game-instructions"></p>
+      <div id="game-area" class="game-area" aria-live="polite"></div>
+      <p id="game-message" role="status"></p>
+    </section>
+    <footer>Take a break whenever you like. Your activity syncs to your caregiver dashboard when you finish a game.</footer>
+  </main>
+  <script src="patient.js"></script>
+</body>
+</html>
