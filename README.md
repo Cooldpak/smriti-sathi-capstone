@@ -24,12 +24,11 @@ uvicorn backend.app.main:app --reload
 
 Open `http://127.0.0.1:8000/docs` for the API. Serve the caregiver dashboard from a second terminal with `python -m http.server 8080 --directory dashboard`, then open `http://127.0.0.1:8080`. The API allows this local dashboard origin for development. The mobile directory contains the Flutter source and dependencies; generate its Android runner once with `cd mobile; flutter create --platforms=android .`, then run `flutter pub get; flutter run --dart-define=SMRITI_API_URL=http://10.0.2.2:8000` on a configured Android emulator. For a physical device, use the computer's LAN IP as the API URL and allow the port through the development firewall.
 
-Register a caregiver through `/auth/register` with a name, email, and password of at least 10 characters, then sign in on the dashboard. Create a patient profile with consent confirmed, generate the one-time patient sign-in code, and give it directly to that patient to link the Flutter app. Do not use real patient data in this development build.
+Register a caregiver through `/auth/register` with a name, email, and password of at least 10 characters, then sign in on the dashboard. Create a patient profile with consent confirmed, generate the one-time patient sign-in code, and give it directly to that patient to link the patient web portal or Flutter app. Do not use real patient data in this development build.
 
-## Adaptive activity score
+## Game scores and levels
 
-The backend uses the synopsis formula `0.5 × accuracy + 0.3 × (1 − normalized response time) + 0.2 × (1 − normalized error rate)`. A score below 0.5 reduces level; a score at least 0.8 after a prior high session raises it; otherwise it holds. Levels are bounded to 1–10. These are prototype engagement settings, not clinical thresholds. There is no trained ML model and no clinical validation.
-
+The patient web portal at `/patient.html` offers ten engagement activities. The backend calculates an activity score from accuracy, normalized response time, and error rate: `0.5 * accuracy + 0.3 * (1 - normalized response time) + 0.2 * (1 - normalized error rate)`. Completing a game advances that game's next level, up to level 10; later levels increase the activity challenge. Scores are engagement features only. There is no trained ML model, clinical threshold, or dementia diagnosis.
 ## Architecture and scope
 
 See [architecture and editable Mermaid diagrams](docs/diagrams/architecture.md). The synopsis is retained as project context; implementation status is stated above. English and Hindi identifiers can be stored, but translations and speech support have not been integrated.

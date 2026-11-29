@@ -38,6 +38,7 @@ function showHome() {
 async function finishGame(correct, attempts, errors = Math.max(0, attempts - correct)) {
   if (saved) return;
   saved = true;
+  gameArea.querySelectorAll('button').forEach((button) => { button.disabled = true; });
   const accuracy = attempts ? Math.max(0, Math.min(1, correct / attempts)) : 0;
   const responseTime = Math.min(1, (performance.now() - startedAt) / 120000);
   const levelKey = `smriti.level.${patient.id}.${activeGame}`;
@@ -87,16 +88,23 @@ function beginGame(id, title, instructions) {
 
 function drawGameList() {
   const games = [
-    ['memory-match', 'Picture pairs', 'Find two matching pictures.'],
-    ['sequence-recall', 'Remember the sequence', 'Look at a short sequence, then repeat it.'],
-    ['object-recall', 'Remember the objects', 'Remember a small group of everyday objects.'],
-    ['word-recall', 'Remember the word', 'Look at a word, then find it again.'],
+    ['memory-match', 'Picture pairs', 'Find matching picture pairs.', icon(0x1F9E9)],
+    ['sequence-recall', 'Remember the sequence', 'Look at a short sequence, then repeat it.', icon(0x1F522)],
+    ['object-recall', 'Remember the objects', 'Remember a small group of everyday objects.', icon(0x1F34E)],
+    ['word-recall', 'Remember the word', 'Look at a word, then find it again.', icon(0x1F4D6)],
+    ['number-recall', 'Number echo', 'Remember the digits and repeat them in order.', icon(0x1F522)],
+    ['location-recall', 'Location memory', 'Remember which tile lights up.', icon(0x1F4CD)],
+    ['change-detect', 'Find what changed', 'Look at the pictures and spot the one that changed.', icon(0x1F50D)],
+    ['name-pairs', 'Name and picture pairs', 'Remember which name belongs with each picture.', icon(0x1F465)],
+    ['routine-order', 'Put the day in order', 'Choose daily activities in a sensible order.', icon(0x1F4C5)],
+    ['color-pattern', 'Color pattern', 'Look at the pattern and choose what comes next.', icon(0x1F3A8)],
   ];
   const list = $('#game-list');
   list.replaceChildren();
-  for (const [id, title, detail] of games) {
+  for (const [id, title, detail, graphic] of games) {
     const card = document.createElement('article');
     card.className = 'game-card';
+    const picture = document.createElement('div'); picture.className = 'game-icon'; picture.textContent = graphic; picture.setAttribute('aria-hidden', 'true');
     const heading = document.createElement('h3');
     heading.textContent = title;
     const text = document.createElement('p');
@@ -104,7 +112,7 @@ function drawGameList() {
     const button = document.createElement('button');
     button.textContent = 'Play';
     button.addEventListener('click', () => startGame(id));
-    card.append(heading, text, button);
+    card.append(picture, heading, text, button);
     list.append(card);
   }
 }
@@ -132,6 +140,12 @@ function startGame(id) {
   if (id === 'sequence-recall') startSequence();
   if (id === 'object-recall') startObjects();
   if (id === 'word-recall') startWords();
+  if (id === 'number-recall') startNumbers();
+  if (id === 'location-recall') startLocation();
+  if (id === 'change-detect') startChangeDetect();
+  if (id === 'name-pairs') startNamePairs();
+  if (id === 'routine-order') startRoutineOrder();
+  if (id === 'color-pattern') startColorPattern();
 }
 
 function startPairs() {
@@ -273,6 +287,139 @@ function startWords() {
   showRound();
 }
 
+
+function startNumbers() {
+  beginGame('number-recall', 'Number echo', 'Remember the digits. When they disappear, tap them in the same order.');
+  const level = Number(localStorage.getItem(`smriti.level.${patient.id}.number-recall`) || 1);
+  const digits = Array.from({length: 10}, (_, i) => String(i));
+  const sequence = Array.from({length: Math.min(10, level + 2)}, () => digits[Math.floor(Math.random() * digits.length)]);
+  let position = 0, mistakes = 0;
+  const prompt = document.createElement('p'); prompt.className = 'sequence-preview'; prompt.textContent = sequence.join('   '); gameArea.append(prompt);
+  window.setTimeout(() => {
+    if (gameScreen.hidden) return;
+    prompt.textContent = 'Repeat the digits in order';
+    digits.forEach((digit) => addButton(digit, () => {
+      if (digit === sequence[position]) { position++; prompt.textContent = `${position} of ${sequence.length}`; if (position === sequence.length) finishGame(sequence.length, sequence.length + mistakes, mistakes); }
+      else { mistakes++; position = 0; prompt.textContent = 'Try the sequence again from the beginning.'; }
+    }, 'choice-tile'));
+  }, Math.max(900, 2600 - (level - 1) * 130));
+}
+
+function startLocation() {
+  beginGame('location-recall', 'Location memory', 'Remember the highlighted tile, then tap its location.');
+  const level = Number(localStorage.getItem(`smriti.level.${patient.id}.location-recall`) || 1);
+  const side = Math.min(6, 2 + Math.floor((level - 1) / 2));
+  const rounds = Math.min(8, 2 + level); let round = 0, errors = 0;
+  const prompt = document.createElement('p'); prompt.className = 'sequence-preview'; gameArea.append(prompt);
+  function showRound() {
+    if (round >= rounds) { finishGame(rounds, rounds + errors, errors); return; }
+    gameArea.querySelectorAll('button').forEach((button) => button.remove());
+    const target = Math.floor(Math.random() * side * side);
+    prompt.textContent = `Remember the lit tile (${round + 1} of ${rounds})`;
+    for (let i = 0; i < side * side; i++) {
+      const cell = addButton(i === target ? '?' : '', () => {
+        if (i === target) { round++; showRound(); }
+        else { errors++; prompt.textContent = 'Not that tile. Try again.'; }
+      }, 'location-tile');
+      cell.disabled = true;
+      if (i === target) cell.classList.add('memory-highlight');
+    }
+    window.setTimeout(() => {
+      if (gameScreen.hidden || saved) return;
+      prompt.textContent = `Tap the tile (${round + 1} of ${rounds})`;
+      gameArea.querySelectorAll('.location-tile').forEach((button) => { button.disabled = false; button.classList.remove('memory-highlight'); });
+    }, Math.max(650, 1500 - (level - 1) * 80));
+  }
+  showRound();
+}
+
+function startChangeDetect() {
+  beginGame('change-detect', 'Find what changed', 'Study the pictures. One picture will change; tap its location.');
+  const level = Number(localStorage.getItem(`smriti.level.${patient.id}.change-detect`) || 1);
+  const pool = [icon(0x1F34E), icon(0x1F426), icon(0x1F33C), icon(0x1F388), icon(0x1F319), icon(0x1F511), icon(0x2615), icon(0x1F4D6), icon(0x1F337), icon(0x1F34B), icon(0x1FA91), icon(0x1F9C0)];
+  const count = Math.min(10, 4 + level); const rounds = Math.min(8, 2 + level); let round = 0, errors = 0;
+  const prompt = document.createElement('p'); prompt.className = 'sequence-preview'; gameArea.append(prompt);
+  function render(items, selectable, target = -1) {
+    gameArea.querySelectorAll('button').forEach((button) => button.remove());
+    items.forEach((item, i) => {
+      const button = addButton(item, () => {
+        if (i === target) { round++; showRound(); }
+        else { errors++; prompt.textContent = 'Look again. Which picture changed?'; }
+      }, 'change-tile');
+      button.disabled = !selectable;
+    });
+  }
+  function showRound() {
+    if (round >= rounds) { finishGame(rounds, rounds + errors, errors); return; }
+    const before = shuffle(pool).slice(0, count), changedAt = Math.floor(Math.random() * count);
+    const after = [...before];
+    const alternatives = pool.filter((item) => !before.includes(item));
+    after[changedAt] = alternatives[Math.floor(Math.random() * alternatives.length)];
+    prompt.textContent = `Remember these pictures (${round + 1} of ${rounds})`;
+    render(before, false);
+    window.setTimeout(() => {
+      if (gameScreen.hidden || saved) return;
+      prompt.textContent = 'Which position changed?'; render(after, true, changedAt);
+    }, Math.max(800, 1900 - (level - 1) * 90));
+  }
+  showRound();
+}
+
+function startNamePairs() {
+  beginGame('name-pairs', 'Name and picture pairs', 'Remember each picture with its name, then match them.');
+  const level = Number(localStorage.getItem(`smriti.level.${patient.id}.name-pairs`) || 1);
+  const icons = [icon(0x1F33C), icon(0x1F34E), icon(0x1F426), icon(0x1F388), icon(0x1F319), icon(0x1F511), icon(0x2615), icon(0x1F4D6)];
+  const names = ['Asha', 'Ravi', 'Meera', 'Arun', 'Leela', 'Kiran', 'Nila', 'Dev'];
+  const count = Math.min(icons.length, 2 + level); const pairs = shuffle(icons).slice(0, count).map((symbol, i) => ({symbol, name: names[i]}));
+  let round = 0, errors = 0; const order = shuffle(pairs);
+  const prompt = document.createElement('p'); prompt.className = 'sequence-preview'; gameArea.append(prompt);
+  function ask() {
+    if (round >= order.length) { finishGame(order.length, order.length + errors, errors); return; }
+    gameArea.querySelectorAll('button').forEach((button) => button.remove());
+    const pair = order[round]; prompt.textContent = `${pair.symbol}  Who was with this picture? (${round + 1} of ${order.length})`;
+    shuffle([pair.name, ...shuffle(names.filter((name) => !pairs.some((entry) => entry.name === name))).slice(0, 3)]).forEach((name) => addButton(name, () => {
+      if (name === pair.name) { round++; ask(); }
+      else { errors++; prompt.textContent = `${pair.symbol}  Try another name.`; }
+    }, 'word-choice'));
+  }
+  prompt.textContent = pairs.map((pair) => `${pair.symbol} ${pair.name}`).join('     ');
+  window.setTimeout(() => { if (!gameScreen.hidden) { prompt.textContent = 'Now match each picture to its name.'; ask(); } }, Math.max(1200, 3000 - (level - 1) * 160));
+}
+
+function startRoutineOrder() {
+  beginGame('routine-order', 'Put the day in order', 'Choose the daily activities in a sensible order.');
+  const level = Number(localStorage.getItem(`smriti.level.${patient.id}.routine-order`) || 1);
+  const steps = ['Wake up', 'Wash and dress', 'Have breakfast', 'Take a walk', 'Have lunch', 'Rest', 'Have dinner', 'Get ready for bed'].slice(0, Math.min(8, 2 + Math.ceil(level / 2)));
+  let position = 0, attempts = 0, errors = 0; const prompt = document.createElement('p'); prompt.className = 'sequence-preview'; gameArea.append(prompt);
+  function showOptions() {
+    if (position >= steps.length) { finishGame(steps.length, attempts, errors); return; }
+    gameArea.querySelectorAll('button').forEach((button) => button.remove());
+    prompt.textContent = `Choose activity ${position + 1} of ${steps.length}`;
+    shuffle(steps.filter((_, i) => i >= position)).forEach((step) => addButton(step, () => {
+      attempts++;
+      if (step === steps[position]) position++;
+      else errors++;
+      showOptions();
+    }, 'routine-choice'));
+  }
+  showOptions();
+}
+
+function startColorPattern() {
+  beginGame('color-pattern', 'Color pattern', 'Study the pattern and choose which color comes next.');
+  const level = Number(localStorage.getItem(`smriti.level.${patient.id}.color-pattern`) || 1);
+  const colors = [icon(0x1F534), icon(0x1F535), icon(0x1F7E2), icon(0x1F7E1)];
+  const cycleLength = Math.min(colors.length, 2 + Math.floor((level - 1) / 3));
+  const cycle = colors.slice(0, cycleLength); const shownCount = Math.min(10, level + 3);
+  const pattern = Array.from({length: shownCount}, (_, i) => cycle[i % cycleLength]);
+  const answer = cycle[shownCount % cycleLength];
+  const prompt = document.createElement('p'); prompt.className = 'sequence-preview'; prompt.textContent = `${pattern.join('   ')}   ?`; gameArea.append(prompt);
+  shuffle(colors).forEach((color) => addButton(color, () => {
+    const correct = color === answer; finishGame(correct ? 1 : 0, 1, correct ? 0 : 1);
+    prompt.textContent = correct ? 'Correct pattern.' : `The next color was ${answer}.`;
+  }, 'choice-tile'));
+}
+
 async function refreshProgress() {
   const container = $('#patient-progress');
   if (!container || !patient) return;
@@ -285,6 +432,12 @@ async function refreshProgress() {
       ['sequence-recall', 'Remember the sequence'],
       ['object-recall', 'Remember the objects'],
       ['word-recall', 'Remember the word'],
+      ['number-recall', 'Number echo'],
+      ['location-recall', 'Location memory'],
+      ['change-detect', 'Find what changed'],
+      ['name-pairs', 'Name and picture pairs'],
+      ['routine-order', 'Put the day in order'],
+      ['color-pattern', 'Color pattern'],
     ];
     container.replaceChildren();
     for (const [id, title] of games) {

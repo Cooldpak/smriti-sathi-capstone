@@ -8,11 +8,11 @@
 </head>
 <body>
   <main>
-    <header>
-      <div><p class="eyebrow">SMRITI SATHI</p><h1>Patient activities</h1><p>Gentle games for memory and attention</p></div>
-      <a href="/">Caregiver dashboard</a>
+    <header class="hero">
+      <div><p class="eyebrow">SMRITI SATHI</p><h1>Memory garden</h1><p>Gentle games for memory and attention</p></div>
+      <a class="nav-link" href="/">Caregiver dashboard</a>
     </header>
-    <section class="card" id="patient-auth">
+    <section class="card auth-card" id="patient-auth">
       <h2>Patient sign in</h2>
       <p>Use the patient account linked with your caregiver code.</p>
       <form id="patient-login-form">
@@ -32,13 +32,13 @@
       </details>
       <p id="patient-auth-error" role="alert"></p>
     </section>
-    <section class="card" id="patient-home" hidden>
+    <section class="card patient-home-card" id="patient-home" hidden>
       <div class="toolbar"><h2 id="patient-welcome"></h2><button id="patient-logout" class="secondary">Sign out</button></div>
       <p class="notice">These games support engagement. They do not diagnose dementia or replace medical care.</p>
-      <h3>Your game progress and scores</h3><div id="patient-progress" class="game-list" aria-live="polite"></div>
-      <div id="game-list" class="game-list"></div>
+      <div class="section-heading"><div><p class="eyebrow">YOUR JOURNEY</p><h3>Your game progress and scores</h3></div><span class="activity-count">10 activities</span></div><div id="patient-progress" class="game-list progress-list" aria-live="polite"></div>
+      <div class="section-heading games-heading"><div><p class="eyebrow">CHOOSE AN ACTIVITY</p><h3>Play at your own pace</h3></div></div><div id="game-list" class="game-list"></div>
     </section>
-    <section class="card" id="game-screen" hidden>
+    <section class="card game-screen-card" id="game-screen" hidden>
       <button id="game-back" class="secondary">← Activities</button>
       <h2 id="game-title"></h2>
       <p id="game-level" class="level-badge"></p><p id="game-instructions"></p>
