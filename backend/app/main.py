@@ -14,7 +14,7 @@ from pwdlib import PasswordHash
 from pydantic import BaseModel, Field
 from sqlalchemy import Boolean, DateTime, Float, ForeignKey, Integer, String, Text, create_engine, select
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
-from .adaptive import next_level, performance_score
+from .adaptive import performance_score
 
 load_dotenv()
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./smriti_sathi.db")
@@ -218,18 +218,19 @@ def save_session(pid: int, body: GameIn, user: User = Depends(current_user), s: 
     if old:
         if old.patient_id != pid: raise HTTPException(409, "Client session ID already belongs to another patient")
         return {"id": old.id, "score": old.score, "next_level": old.level, "duplicate": True}
-    previous = s.scalars(select(SessionRecord).where(SessionRecord.patient_id == pid, SessionRecord.game == body.game).order_by(SessionRecord.created_at.desc()).limit(1)).first()
     score = performance_score(body.accuracy, body.response_time, body.error_rate)
-    level = next_level(score, previous.score if previous else None, body.level)
-    row = SessionRecord(client_id=body.client_id, patient_id=pid, game=body.game, accuracy=body.accuracy, response_time=body.response_time, error_rate=body.error_rate, level=level, score=score)
+    # Completing a level advances this game's next level; challenge is increased by the client.
+    completed_level = body.level
+    next_level = min(10, completed_level + 1)
+    row = SessionRecord(client_id=body.client_id, patient_id=pid, game=body.game, accuracy=body.accuracy, response_time=body.response_time, error_rate=body.error_rate, level=completed_level, score=score)
     s.add(row); s.commit(); s.refresh(row)
-    return {"id": row.id, "score": round(score, 3), "next_level": level, "medical_notice": "Activity score is not a clinical assessment."}
+    return {"id": row.id, "score": round(score, 3), "level": completed_level, "next_level": next_level, "medical_notice": "Activity score is not a clinical assessment."}
 
 @app.get("/patients/{pid}/analytics")
 def analytics(pid: int, user: User = Depends(current_user), s: Session = Depends(db)):
     patient_access(pid, user, s)
     rows = list(s.scalars(select(SessionRecord).where(SessionRecord.patient_id == pid).order_by(SessionRecord.created_at.desc()).limit(100)))
-    return {"sessions": len(rows), "average_score": round(sum(r.score for r in rows)/len(rows), 3) if rows else None, "trend": [{"date": r.created_at.isoformat(), "game": r.game, "score": round(r.score, 3)} for r in reversed(rows)], "notice": "Engagement observations only; not diagnostic."}
+    return {"sessions": len(rows), "average_score": round(sum(r.score for r in rows)/len(rows), 3) if rows else None, "trend": [{"date": r.created_at.isoformat(), "game": r.game, "score": round(r.score, 3), "level": r.level} for r in reversed(rows)], "notice": "Engagement observations only; not diagnostic."}
 
 @app.post("/patients/{pid}/reminders", status_code=201)
 def create_reminder(pid: int, body: ReminderIn, user: User = Depends(current_user), s: Session = Depends(db)):

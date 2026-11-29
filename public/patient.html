@@ -35,12 +35,13 @@
     <section class="card" id="patient-home" hidden>
       <div class="toolbar"><h2 id="patient-welcome"></h2><button id="patient-logout" class="secondary">Sign out</button></div>
       <p class="notice">These games support engagement. They do not diagnose dementia or replace medical care.</p>
+      <h3>Your game progress and scores</h3><div id="patient-progress" class="game-list" aria-live="polite"></div>
       <div id="game-list" class="game-list"></div>
     </section>
     <section class="card" id="game-screen" hidden>
       <button id="game-back" class="secondary">← Activities</button>
       <h2 id="game-title"></h2>
-      <p id="game-instructions"></p>
+      <p id="game-level" class="level-badge"></p><p id="game-instructions"></p>
       <div id="game-area" class="game-area" aria-live="polite"></div>
       <p id="game-message" role="status"></p>
     </section>

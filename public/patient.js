@@ -32,6 +32,7 @@ function showHome() {
   homeCard.hidden = false;
   $('#patient-welcome').textContent = `Hello, ${patient.name}`;
   drawGameList();
+  refreshProgress();
 }
 
 async function finishGame(correct, attempts, errors = Math.max(0, attempts - correct)) {
@@ -40,7 +41,7 @@ async function finishGame(correct, attempts, errors = Math.max(0, attempts - cor
   const accuracy = attempts ? Math.max(0, Math.min(1, correct / attempts)) : 0;
   const responseTime = Math.min(1, (performance.now() - startedAt) / 120000);
   const levelKey = `smriti.level.${patient.id}.${activeGame}`;
-  const level = Number(sessionStorage.getItem(levelKey) || 1);
+  const level = Number(localStorage.getItem(levelKey) || 1);
   try {
     const result = await api(`/patients/${patient.id}/sessions`, {
       method: 'POST',
@@ -53,10 +54,14 @@ async function finishGame(correct, attempts, errors = Math.max(0, attempts - cor
         level,
       }),
     });
-    sessionStorage.setItem(levelKey, String(result.next_level || level));
-    gameMessage.textContent = 'Nice work! Your activity was saved for your caregiver.';
+    const nextLevel = Number(result.next_level || Math.min(10, level + 1));
+    localStorage.setItem(levelKey, String(nextLevel));
+    gameMessage.textContent = `Great work! Score: ${Math.round(result.score * 100)}%. You completed level ${level}; next time you will play level ${nextLevel}.`;
+    refreshProgress();
   } catch (error) {
-    gameMessage.textContent = 'Game complete. It could not sync just now; please try again when connected.';
+    const nextLevel = Math.min(10, level + 1);
+    localStorage.setItem(levelKey, String(nextLevel));
+    gameMessage.textContent = `Level ${level} complete. Your score could not sync just now; next time starts at level ${nextLevel}.`;
   }
   gameArea.querySelectorAll('button').forEach((button) => { button.disabled = true; });
   const back = document.createElement('button');
@@ -73,6 +78,8 @@ function beginGame(id, title, instructions) {
   homeCard.hidden = true;
   gameScreen.hidden = false;
   $('#game-title').textContent = title;
+  const level = Number(localStorage.getItem(`smriti.level.${patient.id}.${id}`) || 1);
+  $('#game-level').textContent = `Level ${level} of 10`;
   $('#game-instructions').textContent = instructions;
   gameArea.replaceChildren();
   gameMessage.textContent = '';
@@ -128,8 +135,11 @@ function startGame(id) {
 }
 
 function startPairs() {
-  beginGame('memory-match', 'Picture pairs', 'Turn over two cards at a time and find all three pairs.');
-  const faces = shuffle(['🌼', '🍎', '🐦']).flatMap((face) => [face, face]);
+  beginGame('memory-match', 'Picture pairs', 'Find every matching pair. Each level adds more pairs.');
+  const level = Number(localStorage.getItem(`smriti.level.${patient.id}.memory-match`) || 1);
+  const pool = [icon(0x1F33C), icon(0x1F34E), icon(0x1F426), icon(0x1F388), icon(0x1F319), icon(0x1F511), icon(0x2615), icon(0x1F4D6), icon(0x1F337), icon(0x1F34B)];
+  const pairCount = Math.min(pool.length, 2 + level);
+  const faces = shuffle(pool).slice(0, pairCount).flatMap((face) => [face, face]);
   const open = new Set();
   const matched = new Set();
   let moves = 0;
@@ -138,7 +148,7 @@ function startPairs() {
     faces.forEach((face, index) => {
       const button = document.createElement('button');
       button.className = 'game-tile';
-      button.textContent = matched.has(index) || open.has(index) ? face : '●';
+      button.textContent = matched.has(index) || open.has(index) ? face : '?';
       button.setAttribute('aria-label', matched.has(index) || open.has(index) ? `Picture ${face}` : 'Hidden picture');
       button.disabled = matched.has(index) || open.has(index) || open.size === 2;
       button.addEventListener('click', () => {
@@ -150,9 +160,8 @@ function startPairs() {
           window.setTimeout(() => {
             if (faces[pair[0]] === faces[pair[1]]) pair.forEach((n) => matched.add(n));
             open.clear();
-            if (matched.size === faces.length) {
-              finishGame(3, moves, Math.max(0, moves - 3));
-            } else render();
+            if (matched.size === faces.length) finishGame(pairCount, moves, Math.max(0, moves - pairCount));
+            else render();
           }, 600);
         } else render();
       });
@@ -164,9 +173,9 @@ function startPairs() {
 
 function startSequence() {
   beginGame('sequence-recall', 'Remember the sequence', 'Look carefully. After it disappears, tap the pictures in the same order.');
-  const symbols = ['☀️', '🍎', '🐦', '🌼', '🎈', '🌙'];
-  const level = Number(sessionStorage.getItem(`smriti.level.${patient.id}.sequence-recall`) || 1);
-  const sequence = Array.from({ length: Math.min(5, 2 + Math.floor((level - 1) / 2)) }, () => symbols[Math.floor(Math.random() * symbols.length)]);
+  const symbols = [icon(0x2600, 0xFE0F), icon(0x1F34E), icon(0x1F426), icon(0x1F33C), icon(0x1F388), icon(0x1F319), icon(0x1F511), icon(0x2615), icon(0x1F4D6), icon(0x1F337)];
+  const level = Number(localStorage.getItem(`smriti.level.${patient.id}.sequence-recall`) || 1);
+  const sequence = Array.from({ length: Math.min(10, level + 1) }, () => symbols[Math.floor(Math.random() * symbols.length)]);
   let position = 0;
   let mistakes = 0;
   const preview = document.createElement('p');
@@ -192,8 +201,10 @@ function startSequence() {
 
 function startObjects() {
   beginGame('object-recall', 'Remember the objects', 'Remember the objects shown. Then choose one that was in the group.');
-  const objects = ['🍎', '🔑', '☕', '📖', '🌷', '🧦', '🕰️', '🍋', '🪥', '🧢', '🥄', '🧸'];
-  const targets = shuffle(objects).slice(0, 5);
+  const objects = [icon(0x1F34E), icon(0x1F511), icon(0x2615), icon(0x1F4D6), icon(0x1F337), icon(0x1F9F8), icon(0x1F570, 0xFE0F), icon(0x1F34B), icon(0x1FA91), icon(0x1F9C3), icon(0x1F950), icon(0x1F9C0)];
+  const level = Number(localStorage.getItem(`smriti.level.${patient.id}.object-recall`) || 1);
+  const itemCount = Math.min(8, 3 + Math.ceil(level / 2));
+  const targets = shuffle(objects).slice(0, Math.min(8, 3 + level));
   let round = 0;
   let errors = 0;
   const prompt = document.createElement('p');
@@ -205,7 +216,7 @@ function startObjects() {
       return;
     }
     gameArea.querySelectorAll('button').forEach((button) => button.remove());
-    const seen = shuffle(objects).slice(0, 4);
+    const seen = shuffle(objects).slice(0, itemCount);
     const target = seen[0];
     prompt.textContent = seen.join('   ');
     window.setTimeout(() => {
@@ -229,7 +240,8 @@ function startObjects() {
 function startWords() {
   beginGame('word-recall', 'Remember the word', 'Look at the word. When it disappears, choose the same word.');
   const words = ['MANGO', 'GARDEN', 'CHAIR', 'RIVER', 'LANTERN', 'MARKET', 'BASKET', 'WINDOW', 'ORANGE', 'FLOWER', 'MORNING', 'PENCIL'];
-  const targets = shuffle(words).slice(0, 5);
+  const level = Number(localStorage.getItem(`smriti.level.${patient.id}.word-recall`) || 1);
+  const targets = shuffle(words).slice(0, Math.min(words.length, 4 + level));
   let round = 0;
   let errors = 0;
   const prompt = document.createElement('p');
@@ -256,9 +268,40 @@ function startWords() {
           prompt.textContent = 'Try another word.';
         }
       }, 'word-choice'));
-    }, 2500);
+    }, Math.max(1200, 2800 - (level - 1) * 160));
   }
   showRound();
+}
+
+async function refreshProgress() {
+  const container = $('#patient-progress');
+  if (!container || !patient) return;
+  try {
+    const analytics = await api(`/patients/${patient.id}/analytics`);
+    const latest = new Map();
+    for (const item of analytics.trend) latest.set(item.game, item);
+    const games = [
+      ['memory-match', 'Picture pairs'],
+      ['sequence-recall', 'Remember the sequence'],
+      ['object-recall', 'Remember the objects'],
+      ['word-recall', 'Remember the word'],
+    ];
+    container.replaceChildren();
+    for (const [id, title] of games) {
+      const last = latest.get(id);
+      const savedLevel = Number(localStorage.getItem(`smriti.level.${patient.id}.${id}`) || 1);
+      const nextLevel = last ? Math.max(savedLevel, Math.min(10, last.level + 1)) : savedLevel;
+      localStorage.setItem(`smriti.level.${patient.id}.${id}`, String(nextLevel));
+      const card = document.createElement('article');
+      card.className = 'game-card progress-card';
+      const heading = document.createElement('h3'); heading.textContent = title;
+      const levelText = document.createElement('p'); levelText.textContent = `Next level: ${nextLevel} of 10`;
+      const score = document.createElement('p'); score.textContent = last ? `Most recent score: ${Math.round(last.score * 100)}%` : 'Score: Play a game to begin';
+      card.append(heading, levelText, score); container.append(card);
+    }
+  } catch (error) {
+    container.textContent = 'Progress and scores will appear after your first game syncs.';
+  }
 }
 
 $('#patient-login-form').addEventListener('submit', async (event) => {
