@@ -4,7 +4,7 @@ Smriti Sathi is a proposed cognitive engagement and memory assistance platform f
 
 ## Current implementation
 
-This repository provides a FastAPI backend, an early Flutter patient interface, and a browser caregiver dashboard. The mobile app supports patient login through caregiver-generated one-time claim codes, three activities, an SQLite session queue, synchronization retries, and reminder listing/completion. The dashboard supports caregiver login, patient profiles and claim codes, activity summaries, reminders, and missed-reminder alerts. SQLite is the zero-setup development database; `DATABASE_URL` can point SQLAlchemy at PostgreSQL.
+This repository provides a FastAPI backend, an early Flutter patient interface, and a browser caregiver dashboard. The mobile app supports patient login through caregiver-generated one-time claim codes, ten activities across web and mobile, an SQLite session queue, synchronization retries, and reminder listing/completion. The dashboard supports caregiver login, patient profiles and claim codes, activity summaries, reminders, and missed-reminder alerts. SQLite is the zero-setup development database; `DATABASE_URL` can point SQLAlchemy at PostgreSQL.
 
 The clinician/admin portals, scheduled local notifications, recurring reminder generation, inactivity/performance alerts, full deployment hardening, and complete accessibility/localization review remain incomplete. The screens support English and Hindi labels, but speech functions and complete Hindi content are not implemented. The diagrams describe the planned architecture and should not be read as proof all components exist.
 
@@ -28,7 +28,7 @@ Register a caregiver through `/auth/register` with a name, email, and password o
 
 ## Game scores and levels
 
-The patient web portal at `/patient.html` offers ten engagement activities. The backend calculates an activity score from accuracy, normalized response time, and error rate: `0.5 * accuracy + 0.3 * (1 - normalized response time) + 0.2 * (1 - normalized error rate)`. Completing a game advances that game's next level, up to level 10; later levels increase the activity challenge. Scores are engagement features only. There is no trained ML model, clinical threshold, or dementia diagnosis.
+The patient web portal at `/patient.html` and the Flutter patient app each offer ten engagement activities. The backend calculates an activity score from accuracy, normalized response time, and error rate: `0.5 * accuracy + 0.3 * (1 - normalized response time) + 0.2 * (1 - normalized error rate)`. Completing a game advances that game's next level, up to level 10; later levels increase the activity challenge. Scores are engagement features only. There is no trained ML model, clinical threshold, or dementia diagnosis.
 ## Architecture and scope
 
 See [architecture and editable Mermaid diagrams](docs/diagrams/architecture.md). The synopsis is retained as project context; implementation status is stated above. English and Hindi identifiers can be stored, but translations and speech support have not been integrated.
