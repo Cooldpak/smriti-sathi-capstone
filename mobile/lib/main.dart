@@ -73,7 +73,7 @@ abstract class GameState<T extends StatefulWidget> extends State<T> {
   SessionRecorder get onSession;
   int get level;
   final watch = Stopwatch();
-  double get timeScore => min(1, watch.elapsedMilliseconds / 120000);
+  double get timeScore => min(1, watch.elapsedMilliseconds / 120000).toDouble();
   void finish(String game, double accuracy, double errors) { onSession(game, accuracy.clamp(0, 1).toDouble(), timeScore, errors.clamp(0, 1).toDouble()); }
 }
 
@@ -82,7 +82,7 @@ class _MemoryGameState extends GameState<MemoryGame> {
   @override Copy get copy => widget.copy;
   @override SessionRecorder get onSession => widget.onSession;
   @override int get level => widget.level;
-  final faces = const ['🌼', '🪁', '☀️', '🍎', '🪷', '🦋', '🥭', '🎈']; late List<String> cards; final open = <int>{}, matched = <int>{}; int moves = 0; int get pairs => min(faces.length, 2 + level);
+  final faces = const ['🌼', '🪁', '☀️', '🍎', '🪷', '🦋', '🥭', '🎈']; late List<String> cards; final open = <int>{}, matched = <int>{}; int moves = 0; int get pairs => min(faces.length, 2 + level).toInt();
   void newRound() { final deck = [...faces.take(pairs), ...faces.take(pairs)]; deck.shuffle(Random()); cards = deck; }
   @override void initState() { super.initState(); newRound(); watch.start(); }
   void tap(int i) { if (open.contains(i) || matched.contains(i) || open.length == 2) return; setState(() => open.add(i)); if (open.length == 2) { moves++; final pair = open.toList(); Future<void>.delayed(const Duration(milliseconds: 650), () { if (!mounted) return; setState(() { if (cards[pair[0]] == cards[pair[1]]) matched.addAll(pair); open.clear(); }); if (matched.length == cards.length) { finish('memory-match', pairs / moves, (moves - pairs) / moves); _result(); } }); } }
@@ -95,9 +95,9 @@ class _RoutineGameState extends GameState<RoutineGame> {
   @override Copy get copy => widget.copy;
   @override SessionRecorder get onSession => widget.onSession;
   @override int get level => widget.level;
-  late final steps = (copy.hi ? ['🌅  उठना', '🪥  दाँत साफ़ करना', '🍽️  नाश्ता करना', '🚶  टहलना', '📖  अख़बार पढ़ना'] : ['🌅  Wake up', '🪥  Brush teeth', '🍽️  Have breakfast', '🚶  Take a walk', '📖  Read the newspaper']).take(min(5, 2 + level ~/ 2)).toList(); int step = 0, tries = 0;
+  late final steps = (copy.hi ? ['🌅  उठना', '🪥  दाँत साफ़ करना', '🍽️  नाश्ता करना', '🚶  टहलना', '📖  अख़बार पढ़ना'] : ['🌅  Wake up', '🪥  Brush teeth', '🍽️  Have breakfast', '🚶  Take a walk', '📖  Read the newspaper']).take(min(5, 2 + level ~/ 2).toInt()).toList(); int step = 0, tries = 0; bool completed = false;
   @override void initState() { super.initState(); watch.start(); }
-  void choose(String value) { tries++; final correct = value == steps[step]; setState(() { if (correct) step++; }); if (step == steps.length) { finish('routine-sequence', steps.length / tries, (tries - steps.length) / tries); showDialog<void>(context: context, builder: (_) => AlertDialog(title: Text(copy.hi ? 'बहुत अच्छा!' : 'Well done!'), content: Text(copy.hi ? 'आपने क्रम पूरा कर लिया।' : 'You completed the sequence.'))); } }
+  void choose(String value) { if (completed) return; tries++; final correct = value == steps[step]; setState(() { if (correct) step++; if (step == steps.length) completed = true; }); if (completed) { finish('routine-sequence', steps.length / tries, (tries - steps.length) / tries); showDialog<void>(context: context, builder: (_) => AlertDialog(title: Text(copy.hi ? 'बहुत अच्छा!' : 'Well done!'), content: Text(copy.hi ? 'आपने क्रम पूरा कर लिया।' : 'You completed the sequence.'))); } }
   @override Widget build(BuildContext context) { final options = [...steps]..shuffle(Random(step + 1)); return Scaffold(appBar: AppBar(title: Text(copy.routine)), body: ListView(padding: const EdgeInsets.all(20), children: [Text(copy.hi ? 'सुबह का सही क्रम चुनें' : 'Choose each step in the morning routine', style: const TextStyle(fontSize: 21)), const SizedBox(height: 12), Text('${copy.hi ? 'अगला कदम' : 'Next step'}: ${step + 1} / ${steps.length}'), const SizedBox(height: 16), ...options.map((s) => Padding(padding: const EdgeInsets.symmetric(vertical: 6), child: SizedBox(height: 64, child: OutlinedButton(onPressed: () => choose(s), child: Text(s, style: const TextStyle(fontSize: 20))))))])); }
 }
 
@@ -106,7 +106,7 @@ class _PatternGameState extends GameState<PatternGame> {
   @override Copy get copy => widget.copy;
   @override SessionRecorder get onSession => widget.onSession;
   @override int get level => widget.level;
-  int tries = 0, rounds = 0; bool completed = false; String? message; int get targetRounds => min(5, 1 + level ~/ 2);
+  int tries = 0, rounds = 0; bool completed = false; String? message; int get targetRounds => min(5, 1 + level ~/ 2).toInt();
   @override void initState() { super.initState(); watch.start(); }
   void answer(String choice) { if (completed) return; tries++; if (choice == '🔴') { rounds++; completed = rounds >= targetRounds; message = completed ? (copy.hi ? 'बहुत अच्छा!' : 'Well done!') : (copy.hi ? 'सही! अगला पैटर्न।' : 'Correct! Next pattern.'); if (completed) finish('pattern-recognition', rounds / tries, (tries - rounds) / tries); } else { message = copy.hi ? 'फिर कोशिश करें।' : 'Try again.'; } setState(() {}); }
   @override Widget build(BuildContext context) => Scaffold(appBar: AppBar(title: Text(copy.pattern)), body: Center(child: Padding(padding: const EdgeInsets.all(24), child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [Text(copy.hi ? 'पैटर्न आगे बढ़ाएँ' : 'Continue the pattern', style: const TextStyle(fontSize: 23)), const SizedBox(height: 22), const Text('🔴  🔵  🔴  🔵  ?', style: TextStyle(fontSize: 34)), const SizedBox(height: 22), Wrap(spacing: 12, children: ['🔴', '🔵', '🟢'].map((choice) => FilledButton(onPressed: () => answer(choice), child: Text(choice, style: const TextStyle(fontSize: 28)))).toList()), if (message != null) Padding(padding: const EdgeInsets.all(18), child: Text(message!, style: const TextStyle(fontSize: 20)))]))));

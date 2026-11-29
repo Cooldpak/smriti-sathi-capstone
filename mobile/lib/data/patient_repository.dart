@@ -76,7 +76,7 @@ class PatientRepository {
     final score = .5 * a + .3 * (1 - t) + .2 * (1 - e);
     final history = await db.query('activity_history', columns: ['score'], where: 'patient_id = ? AND game = ?', whereArgs: [patientId, game], orderBy: 'id DESC', limit: 1);
     final previous = history.isEmpty ? null : (history.first['score'] as num).toDouble();
-    final next = score >= .8 && previous != null && previous >= .8 ? min(10, selectedLevel + 1) : score < .5 ? max(1, selectedLevel - 1) : selectedLevel;
+    final next = score >= .8 && previous != null && previous >= .8 ? min(10, selectedLevel + 1).toInt() : score < .5 ? max(1, selectedLevel - 1).toInt() : selectedLevel;
     final now = DateTime.now().toUtc().toIso8601String();
     await db.insert('pending_sessions', {'client_id': clientId, 'patient_id': patientId, 'game': game, 'accuracy': a, 'response_time': t, 'error_rate': e, 'level': selectedLevel, 'created_at': now});
     await db.insert('activity_history', {'patient_id': patientId, 'game': game, 'score': score, 'created_at': now});
