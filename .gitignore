@@ -1,0 +1,11 @@
+.env
+.env.local
+*.db
+*.sqlite3
+.vercel/
+__pycache__/
+.pytest_cache/
+.venv/
+node_modules/
+build/
+.dart_tool/
